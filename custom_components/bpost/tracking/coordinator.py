@@ -12,7 +12,7 @@ import logging
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -168,6 +168,9 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         # asks which entry a code belongs to.
         self.known_codes: frozenset[str] = frozenset()
         self.delivered: list[dict] = []
+        # id(published parcel) -> the code its contents are looked up by, so a
+        # reapply without a poll finds the same stored text the poll did.
+        self._parcel_codes: dict[int, str] = {}
         # barcode -> last successful raw payload, so a transient fetch
         # failure or a not-found blip keeps the parcel visible instead of
         # dropping its sensor. Lives for the integration's lifetime (resets
@@ -199,6 +202,21 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         self._cached_device_id: str | None = None
         # Timestamp of the last successful poll (diagnostic sensor).
         self.last_success_time: datetime | None = None
+
+    def _apply_contents(self, parcel: dict, code: str) -> None:
+        """Put the user's own contents text over the carrier's, when there is one."""
+        user_value = self.contents_store.get(code)
+        if user_value is not None:
+            parcel["contents"] = user_value
+
+    @callback
+    def async_reapply_contents(self) -> None:
+        """Re-read the contents store into the published parcels, without a poll."""
+        for parcel in [*(self.data or []), *self.delivered]:
+            code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+            parcel["contents"] = None
+            self._apply_contents(parcel, code)
+        self.async_update_listeners()
 
     @property
     def current_tier_minutes(self) -> int | None:
@@ -372,10 +390,11 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
             )
             for key, (barcode, postal_code, raw) in raws_by_key.items()
         ]
+        self._parcel_codes = {}
         for _, parcel in entries:
-            user_value = self.contents_store.get(parcel["barcode"] or "")
-            if user_value is not None:
-                parcel["contents"] = user_value
+            code = parcel["barcode"] or ""
+            self._parcel_codes[id(parcel)] = code
+            self._apply_contents(parcel, code)
         self.known_codes = frozenset(normalize_code(barcode) for barcode, _ in tracked)
         active = [parcel for _, parcel in entries if not parcel["delivered"]]
         delivered = [parcel for _, parcel in entries if parcel["delivered"]]

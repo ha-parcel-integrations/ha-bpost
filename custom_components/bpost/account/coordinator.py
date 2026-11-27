@@ -7,7 +7,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -59,6 +59,9 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
         # Every code this account lists, delivered ones included:
         # update_contents asks which entry a code belongs to.
         self.known_codes: frozenset[str] = frozenset()
+        # id(published parcel) -> the code its contents are looked up by, so a
+        # reapply without a poll finds the same stored text the poll did.
+        self._parcel_codes: dict[int, str] = {}
         # None on the first update deliberately suppresses historical events.
         self._known_state: dict[str, ParcelStatus] | None = None
         self._known_delivery_times: dict[str, tuple[str | None, str | None]] | None = (
@@ -73,6 +76,22 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
         # waiting when HA starts do not announce themselves.
         self._known_letter_ids: set[str] | None = None
         self.current_tier_minutes: int | None = MID_INTERVAL_MINUTES
+
+    def _apply_contents(self, parcel: dict[str, Any], code: str) -> None:
+        """Put the user's own contents text over the carrier's, when there is one."""
+        user_value = self.contents_store.get(code)
+        if user_value is not None:
+            parcel["contents"] = user_value
+
+    @callback
+    def async_reapply_contents(self) -> None:
+        """Re-read the contents store into the published parcels, without a poll."""
+        for bucket in (self.data or {}).values():
+            for parcel in bucket:
+                code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+                parcel["contents"] = None
+                self._apply_contents(parcel, code)
+        self.async_update_listeners()
 
     @property
     def delivered_codes(self) -> set[str]:
@@ -166,10 +185,11 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
             normalize_account_parcel(raw, include_history=include_history, lang=lang)
             for raw in summaries
         ]
+        self._parcel_codes = {}
         for parcel in parcels:
-            user_value = self.contents_store.get(parcel["barcode"] or "")
-            if user_value is not None:
-                parcel["contents"] = user_value
+            code = parcel["barcode"] or ""
+            self._parcel_codes[id(parcel)] = code
+            self._apply_contents(parcel, code)
         self.known_codes = frozenset(
             normalize_code(parcel["barcode"]) for parcel in parcels if parcel["barcode"]
         )
