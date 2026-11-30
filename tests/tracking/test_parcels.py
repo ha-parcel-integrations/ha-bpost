@@ -481,7 +481,7 @@ def test_normalize_keeps_raw_verbatim():
     raw = active_item()
     raw["someUnexpectedInternalField"] = "must survive"
     result = _normalize(raw)["raw"]
-    assert result is raw
+    assert {key: value for key, value in result.items() if key != "stops_away"} == raw
     assert result["someUnexpectedInternalField"] == "must survive"
     assert result["shipmentType"] == "PARCEL"
     assert result["productCategory"] == "NATIONAL"

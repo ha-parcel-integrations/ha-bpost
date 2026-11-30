@@ -165,7 +165,7 @@ app does (#16): one call for a 29-parcel inbox came back without any details.
 only.** bpost keeps the remaining stop count and the courier position out of
 the parcel payload: the tracker fetches them from `track/itemonroundstatus`,
 the account route from `parcel/getparcelchunks` with `type: LOCATION_INFO`
-(added 2026-11-08, issue #18). Both merge the result under `raw`'s
+(added 2026-11-08, issue #18). Both merge the result under
 `itemOnRoundStatus`, so a user reads it as a parcel attribute without any new
 canonical field — deliberately, since neither the stop count nor a coordinate
 pair has a canonical home, and inventing one would be a contract change across
@@ -188,8 +188,13 @@ every carrier. Load-bearing:
 - **Any failure means "no data"** — including a rejected token, which is
   swallowed rather than escalated: a bonus attribute must never start a reauth
   flow or fail the refresh.
-- `lastKnownLocation` and `targetLocation` were already in
-  `diagnostics.TO_REDACT`; `targetLocation` is the recipient's own address.
+- **Positions never reach the published `raw`.** `round_status.published_raw`
+  drops `lastKnownLocation` (the courier) and `targetLocation` (the
+  recipient's address) when the normaliser publishes, and adds
+  `raw.stops_away` from `nrOfStopsUntilTarget` while out for delivery. The
+  coordinator keeps bpost's own record, so a future opt-in driver
+  `device_tracker` reads the position from there. Both stay in
+  `diagnostics.TO_REDACT`.
 
 **Account entries also carry Mail Ahead letters (2026-10-03, issue #7)** —
 PostNL's letters model: a `letters` sensor, one `image` entity per letter,

@@ -31,6 +31,7 @@ from ..const import (
     ParcelStatus,
 )
 from ..measurements import dimensions_cm, weight_kg
+from ..round_status import published_raw
 from ..status import KNOWN_PROCESS_STEP_MAP, NEW_ISSUE_URL, map_known_process_step
 
 _LOGGER = logging.getLogger(__name__)
@@ -637,7 +638,7 @@ def normalize_parcel(
         "history": (
             build_history(raw.get("events"), lang=lang) if include_history else None
         ),
-        "raw": raw,
+        "raw": published_raw(raw, status),
     }
 
 

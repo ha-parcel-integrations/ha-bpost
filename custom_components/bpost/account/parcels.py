@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from ..const import ACCOUNT_TRACKING_URL, HISTORY_MAX_EVENTS, ParcelStatus
 from ..measurements import dimensions_cm, weight_kg
+from ..round_status import published_raw
 from ..status import KNOWN_PROCESS_STEP_MAP, NEW_ISSUE_URL
 from ..tracking.parcels import (
     fold_delivered,
@@ -174,5 +175,5 @@ def normalize_account_parcel(
         "weight": _weight_kg(raw),
         "dimensions": _dimensions_cm(raw),
         "history": _history(raw) if include_history else None,
-        "raw": raw,
+        "raw": published_raw(raw, status),
     }

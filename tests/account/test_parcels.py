@@ -20,7 +20,7 @@ def test_account_summary_without_a_code_is_safe():
     parcel = normalize_account_parcel({"status": "anything"}, include_history=True)
     assert parcel["barcode"] is None
     assert parcel["history"] == []
-    assert parcel["raw"] == {"status": "anything"}
+    assert parcel["raw"] == {"status": "anything", "stops_away": None}
 
 
 def test_delivered_sender_return_is_outgoing_and_has_a_timestamp():
