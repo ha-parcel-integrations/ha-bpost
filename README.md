@@ -61,6 +61,7 @@ A custom Home Assistant integration that tracks your [bpost](https://track.bpost
 - For letters: Mail Ahead switched on for your address in the My bpost app.
   Without it the letters sensor simply stays at 0.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -76,6 +77,7 @@ Or click the button below to open it directly in the Marketplace:
 ### Manual
 
 Copy `custom_components/bpost` into your `config/custom_components/` folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
