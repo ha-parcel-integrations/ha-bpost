@@ -187,7 +187,11 @@ every carrier. Load-bearing:
   hub's.
 - **Any failure means "no data"** — including a rejected token, which is
   swallowed rather than escalated: a bonus attribute must never start a reauth
-  flow or fail the refresh.
+  flow or fail the refresh. Each bail-out logs one DEBUG line with the HTTP
+  status, bpost's own error/status code or the key names it did send — never
+  a value, so no postcode or position. The account call was built from the
+  APK and has not been seen on the wire; that log is how a user's round
+  report tells us which part is wrong (#18).
 - **Positions never reach the published `raw`.** `round_status.published_raw`
   drops `lastKnownLocation` (the courier) and `targetLocation` (the
   recipient's address) when the normaliser publishes, and adds

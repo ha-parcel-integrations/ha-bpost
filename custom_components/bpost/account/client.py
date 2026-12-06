@@ -63,6 +63,13 @@ def _wants_round_status(entry: dict[str, Any]) -> bool:
     return isinstance(visibility, list) and ROUND_STATUS_VISIBILITY_KEY in visibility
 
 
+def _key_names(value: Any) -> list[str] | str:
+    """Return a value's key names, or its type, for a log line without values."""
+    if isinstance(value, dict):
+        return sorted(str(key) for key in value)
+    return type(value).__name__
+
+
 def _tokens(payload: Any) -> dict[str, Any]:
     """Extract the only token fields persisted by the integration."""
     response = payload.get("response") if isinstance(payload, dict) else None
@@ -247,8 +254,16 @@ class BpostAccountClient:
         the refresh nor escalate into a reauth flow.
         """
         item_code = entry.get("itemCode")
-        postal_code = (entry.get("receiver") or {}).get("postcode")
-        if not item_code or not postal_code or not _wants_round_status(entry):
+        if not item_code or not _wants_round_status(entry):
+            return
+        receiver = entry.get("receiver")
+        postal_code = receiver.get("postcode") if isinstance(receiver, dict) else None
+        if not postal_code:
+            _LOGGER.debug(
+                "bpost allows the live round but the parcel detail has no "
+                "receiver.postcode; receiver keys: %s",
+                _key_names(receiver),
+            )
             return
         try:
             payload = await self._post(
@@ -260,12 +275,29 @@ class BpostAccountClient:
                     "type": "LOCATION_INFO",
                 },
             )
-        except BpostAccountApiError:
+        except BpostAccountApiError as err:
+            _LOGGER.debug(
+                "bpost live round lookup failed: %s (HTTP %s)", err, err.status_code
+            )
             return
         response = payload.get("response") if isinstance(payload, dict) else None
         data = response.get("data") if isinstance(response, dict) else None
-        if isinstance(data, dict):
-            entry.update(round_status_fields(data))
+        if not isinstance(data, dict):
+            _LOGGER.debug(
+                "bpost live round lookup returned no data object; envelope "
+                "keys: %s, response keys: %s",
+                _key_names(payload),
+                _key_names(response),
+            )
+            return
+        if not isinstance(data.get("itemOnRoundStatus"), dict):
+            _LOGGER.debug(
+                "bpost live round lookup returned no itemOnRoundStatus; data "
+                "keys: %s, status: %s",
+                _key_names(data),
+                data.get("status"),
+            )
+        entry.update(round_status_fields(data))
 
     async def _async_get_parcel_details(
         self, summaries: list[dict[str, Any]], *, is_first_page: bool

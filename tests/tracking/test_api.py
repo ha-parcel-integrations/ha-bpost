@@ -1,6 +1,7 @@
 """Tests for the bpost API client."""
 
 import json
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import aiohttp
@@ -214,3 +215,25 @@ async def test_round_status_network_error_is_swallowed():
 
     result = await client.async_get_parcel(BARCODE, POSTAL_CODE)
     assert "itemOnRoundStatus" not in result
+
+
+@pytest.mark.parametrize(
+    ("second_response", "expected"),
+    [
+        ((503, {}), "lookup failed: HTTP 503"),
+        (
+            (200, {"error": "No round status info can be rendered"}),
+            "no round: No round status info can be rendered",
+        ),
+        ((200, {"status": "OK"}), "no itemOnRoundStatus; keys: ['status']"),
+    ],
+    ids=["http-error", "error-body", "no-round"],
+)
+async def test_an_empty_round_lookup_logs_why(second_response, expected, caplog):
+    session = _session_returning((200, {"items": [active_item()]}), second_response)
+    client = BpostApiClient(session)
+
+    with caplog.at_level(logging.DEBUG, logger="custom_components.bpost"):
+        await client.async_get_parcel(BARCODE, POSTAL_CODE)
+
+    assert expected in caplog.text

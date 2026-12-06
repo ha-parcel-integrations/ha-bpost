@@ -176,7 +176,10 @@ a number (`null` at any other time), the same key other parcel integrations in
 this family use.
 
 bpost only reports this for part of its rounds, and only during the delivery
-window itself, so treat every key as optional. To automate on it, read it
+window itself, so treat every key as optional. If `itemOnRoundStatus` stays
+missing while the My bpost app shows the courier on the map, turn on
+[debug logging](#debugging) during the round: each refresh logs why bpost's
+answer held no round. To automate on it, read it
 through a template:
 
 ```yaml

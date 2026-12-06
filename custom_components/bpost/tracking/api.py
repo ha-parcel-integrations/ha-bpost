@@ -136,10 +136,24 @@ class BpostApiClient:
         try:
             async with self._session.get(url) as response:
                 if response.status != 200:
+                    _LOGGER.debug(
+                        "bpost live round lookup failed: HTTP %s", response.status
+                    )
                     return None
                 payload = await response.json(content_type=None)
-        except (aiohttp.ClientError, ValueError):
+        except (aiohttp.ClientError, ValueError) as err:
+            _LOGGER.debug("bpost live round lookup failed: %r", err)
             return None
         if not isinstance(payload, dict) or "error" in payload:
+            _LOGGER.debug(
+                "bpost live round lookup returned no round: %s",
+                payload.get("error") if isinstance(payload, dict) else payload,
+            )
             return None
-        return payload if isinstance(payload.get(ROUND_STATUS_KEY), dict) else None
+        if not isinstance(payload.get(ROUND_STATUS_KEY), dict):
+            _LOGGER.debug(
+                "bpost live round lookup returned no itemOnRoundStatus; keys: %s",
+                sorted(payload),
+            )
+            return None
+        return payload

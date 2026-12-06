@@ -1,5 +1,6 @@
 """Tests for the account client's empty-inbox boundary."""
 
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -482,3 +483,52 @@ async def test_the_round_lookup_never_overwrites_the_parcel_s_own_status():
     entries = await client.async_get_parcel_summaries()
 
     assert entries[0]["status"] == "PENDING"
+
+
+@pytest.mark.parametrize(
+    ("detail", "chunk", "expected"),
+    [
+        (
+            dict(_ON_ROUND_DETAIL, receiver={"zipCode": "1000"}),
+            _ON_ROUND_CHUNK,
+            "no receiver.postcode; receiver keys: ['zipCode']",
+        ),
+        (
+            dict(_ON_ROUND_DETAIL),
+            BpostAccountApiError("account API request failed", status_code=500),
+            "lookup failed: account API request failed (HTTP 500)",
+        ),
+        (
+            dict(_ON_ROUND_DETAIL),
+            {"response": {"type": "LOCATION_INFO", "items": []}},
+            "no data object; envelope keys: ['response'], "
+            "response keys: ['items', 'type']",
+        ),
+        (
+            dict(_ON_ROUND_DETAIL),
+            {"response": {"data": {"status": "NOT_ON_ROUND"}}},
+            "no itemOnRoundStatus; data keys: ['status'], status: NOT_ON_ROUND",
+        ),
+    ],
+    ids=["no-postcode", "api-error", "no-data", "no-round"],
+)
+async def test_an_empty_round_lookup_logs_why_without_values(
+    detail, chunk, expected, caplog
+):
+    async def post(path, body):
+        if path == "parcel/getparcelslist":
+            return {"response": {"items": [{"itemCode": "ROUND"}]}}
+        if path == "parcel/getparcelsv3":
+            return {"response": {"active": {"incoming": [detail]}}}
+        if isinstance(chunk, Exception):
+            raise chunk
+        return chunk
+
+    client = BpostAccountClient(AsyncMock())
+    client._post = AsyncMock(side_effect=post)
+
+    with caplog.at_level(logging.DEBUG, logger="custom_components.bpost"):
+        await client.async_get_parcel_summaries()
+
+    assert expected in caplog.text
+    assert "1000" not in caplog.text
