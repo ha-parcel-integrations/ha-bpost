@@ -488,3 +488,29 @@ async def test_a_parcel_the_delivered_list_leaves_out_still_fires_delivered(hass
         [BARCODE, OTHER_BARCODE]
     )
     assert len(coordinator.delivered) == 1
+
+
+async def test_update_records_the_round_keys_bpost_sent(hass):
+    entry = _entry_with(_parcels(BARCODE, OTHER_BARCODE))
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.side_effect = lambda barcode, postal_code: (
+        {
+            **active_item(barcode),
+            "itemOnRoundStatus": {
+                "nrOfStopsUntilTarget": "126",
+                "lastKnownLocation": {"latitude": "50.8", "longitude": "4.3"},
+            },
+        }
+        if barcode == BARCODE
+        else in_transit_item(barcode)
+    )
+    coordinator = BpostCoordinator(hass, client, entry)
+
+    data = await coordinator._async_update_data()
+
+    assert coordinator.round_status_keys == [
+        ["lastKnownLocation", "nrOfStopsUntilTarget"]
+    ]
+    published = next(p for p in data if p["barcode"] == BARCODE)["raw"]
+    assert "lastKnownLocation" not in published["itemOnRoundStatus"]

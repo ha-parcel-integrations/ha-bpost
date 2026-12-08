@@ -54,6 +54,16 @@ def round_status_fields(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def round_status_key_names(raw: dict[str, Any]) -> list[str] | None:
+    """Return the keys bpost sent in a record's round object, or ``None``.
+
+    The published ``raw`` drops the positions, so diagnostics read the names
+    from bpost's own record to show whether a position was sent at all.
+    """
+    live = raw.get(ROUND_STATUS_KEY)
+    return sorted(live) if isinstance(live, dict) else None
+
+
 def _stop_count(value: Any) -> int | None:
     if isinstance(value, bool):
         return None

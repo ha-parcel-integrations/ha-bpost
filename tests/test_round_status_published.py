@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from custom_components.bpost.const import ParcelStatus
-from custom_components.bpost.round_status import published_raw
+from custom_components.bpost.round_status import published_raw, round_status_key_names
 
 _ROUND = {
     "nrOfStopsUntilTarget": "4",
@@ -45,3 +45,8 @@ def test_no_stop_count_outside_out_for_delivery():
 
 def test_no_round_still_sets_the_key():
     assert published_raw({}, ParcelStatus.OUT_FOR_DELIVERY) == {"stops_away": None}
+
+
+def test_round_key_names_come_from_bpost_s_own_record():
+    assert round_status_key_names({"itemOnRoundStatus": dict(_ROUND)}) == sorted(_ROUND)
+    assert round_status_key_names({}) is None

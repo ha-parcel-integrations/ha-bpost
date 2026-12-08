@@ -50,3 +50,31 @@ async def test_account_diagnostics_keep_the_letter_shape_but_not_sender_or_link(
     assert letter["raw"]["plannedDistributionDate"] == "2026-10-02"
     assert letter["raw"]["actions"] == {"shareAllowed": True}
     assert "sig=" not in str(result)
+
+
+async def test_account_diagnostics_name_the_round_keys_without_the_position(hass):
+    client = AsyncMock()
+    client.async_get_parcel_summaries.return_value = [
+        {
+            "itemCode": "IN",
+            "userType": "RECEIVER",
+            "currentStatus": "ON_THE_WAY_TO_YOU",
+            "itemOnRoundStatus": {
+                "nrOfStopsUntilTarget": "3",
+                "lastKnownLocation": {"latitude": 50.8, "longitude": 4.3},
+            },
+        },
+        {"itemCode": "OTHER", "userType": "RECEIVER", "currentStatus": "PROCESSING"},
+    ]
+    client.async_get_letters.return_value = []
+    coordinator = BpostAccountCoordinator(hass, client, MockConfigEntry(domain=DOMAIN))
+    coordinator.data = await coordinator._async_update_data()
+    entry = MagicMock()
+    entry.data = {}
+    entry.options = {}
+    entry.runtime_data.coordinator = coordinator
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert result["live_round_keys"] == [["lastKnownLocation", "nrOfStopsUntilTarget"]]
+    assert "50.8" not in str(result)

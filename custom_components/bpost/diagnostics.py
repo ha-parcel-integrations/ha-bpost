@@ -115,6 +115,9 @@ async def async_get_config_entry_diagnostics(
         "delivered": async_redact_data(incoming_delivered, TO_REDACT),
         "outgoing": async_redact_data(outgoing_active, TO_REDACT),
         "delivered_outgoing": async_redact_data(outgoing_delivered, TO_REDACT),
+        # Key names only: the published raw drops the round's positions, so
+        # without this a report cannot say whether bpost sent one.
+        "live_round_keys": coordinator.round_status_keys,
     }
     if isinstance(coordinator, BpostAccountCoordinator):
         diagnostics["counts"]["letters"] = len(coordinator.letters)

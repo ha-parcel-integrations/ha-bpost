@@ -198,7 +198,10 @@ every carrier. Load-bearing:
   `raw.stops_away` from `nrOfStopsUntilTarget` while out for delivery. The
   coordinator keeps bpost's own record, so a future opt-in driver
   `device_tracker` reads the position from there. Both stay in
-  `diagnostics.TO_REDACT`.
+  `diagnostics.TO_REDACT`. Since diagnostics dump the published parcels,
+  they would never show a position; `live_round_keys` lists the key names
+  bpost sent in each round object (no values), so a report tells us whether
+  a position exists (#18).
 
 **Account entries also carry Mail Ahead letters (2026-10-03, issue #7)** —
 PostNL's letters model: a `letters` sensor, one `image` entity per letter,

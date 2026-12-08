@@ -27,6 +27,7 @@ from ..events import (
     snapshot_delivery_times,
     snapshot_states,
 )
+from ..round_status import round_status_key_names
 from ..tracking.parcels import apply_delivered_filter, resolve_lang, sort_parcels_by_ts
 from .client import BpostAccountApiError, BpostAccountClient, BpostAccountReauthRequired
 from .letters import extract_letters
@@ -70,6 +71,7 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
         self._known_outgoing_state: dict[str, ParcelStatus] | None = None
         self._cached_device_id: str | None = None
         self._delivered_codes: set[str] = set()
+        self.round_status_keys: list[list[str]] = []
         self.last_success_time: datetime | None = None
         self._letters: list[dict[str, Any]] = []
         # None until the first successful letters fetch, so letters already
@@ -177,6 +179,11 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
         except BpostAccountApiError as err:
             raise UpdateFailed("Unable to update bpost account inbox") from err
 
+        self.round_status_keys = [
+            keys
+            for raw in summaries
+            if (keys := round_status_key_names(raw)) is not None
+        ]
         include_history = bool(
             self.config_entry.options.get(CONF_INCLUDE_HISTORY, DEFAULT_INCLUDE_HISTORY)
         )

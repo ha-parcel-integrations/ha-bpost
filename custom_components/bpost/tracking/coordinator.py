@@ -38,6 +38,7 @@ from ..events import (
     snapshot_delivery_times,
     snapshot_states,
 )
+from ..round_status import round_status_key_names
 from .api import BpostApiClient, BpostApiError
 from .parcels import (
     apply_delivered_filter,
@@ -176,6 +177,7 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         # dropping its sensor. Lives for the integration's lifetime (resets
         # on restart).
         self._raw_cache: dict[str, dict] = {}
+        self.round_status_keys: list[list[str]] = []
         # Parcel keys (see parcel_key()) confirmed delivered on a prior
         # refresh — excluded from the fetch this cycle since a delivered
         # parcel's payload can never change again. Keyed the same way as
@@ -375,6 +377,11 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         if tracked_to_fetch and errors == len(tracked_to_fetch) and not raws_by_key:
             raise UpdateFailed("bpost unreachable for all tracked parcels")
 
+        self.round_status_keys = [
+            keys
+            for _, _, raw in raws_by_key.values()
+            if (keys := round_status_key_names(raw)) is not None
+        ]
         include_history = self._include_history
         lang = resolve_lang(self.hass.config.language)
         entries = [
