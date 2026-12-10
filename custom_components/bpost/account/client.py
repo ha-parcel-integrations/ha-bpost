@@ -54,8 +54,11 @@ def _wants_round_status(entry: dict[str, Any]) -> bool:
 
     bpost sends ``viewsVisibility`` as a list, and persists it as one string
     in its own app database, so accept either rather than assume one shape.
+    An undelivered parcel still carries ``actualDeliveryTime``, with an empty
+    ``day``.
     """
-    if entry.get("actualDeliveryTime"):
+    delivered = entry.get("actualDeliveryTime")
+    if isinstance(delivered, dict) and delivered.get("day"):
         return False
     visibility = entry.get("viewsVisibility")
     if isinstance(visibility, str):

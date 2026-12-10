@@ -432,6 +432,16 @@ async def test_round_status_is_not_requested_without_bpost_s_own_condition(detai
     ]
 
 
+async def test_round_status_is_requested_while_the_delivery_time_is_empty():
+    detail = dict(_ON_ROUND_DETAIL, actualDeliveryTime={"day": "", "time": ""})
+    client = BpostAccountClient(AsyncMock())
+    client._post = AsyncMock(side_effect=_on_round_inbox(detail, _ON_ROUND_CHUNK))
+
+    entries = await client.async_get_parcel_summaries()
+
+    assert entries[0]["itemOnRoundStatus"]["nrOfStopsUntilTarget"] == "3"
+
+
 async def test_round_status_accepts_the_stringified_visibility_shape():
     detail = dict(_ON_ROUND_DETAIL, viewsVisibility="[KIZ_PARCEL_SHOW_MAP]")
     client = BpostAccountClient(AsyncMock())
