@@ -5,8 +5,8 @@ objects beyond the config entry's options (logging aside, which is the
 established one-shot-warning pattern used throughout the suite).
 
 Every field lookup below is reconstructed rather than read off this repo's
-own wire. The one-shot WARNINGs in this module are the safety net a pre-1.0
-release ships with: an unrecognised status, a first-seen ETA window or ``deliveryPoint``
+own wire. The one-shot WARNINGs in this module are the safety net for
+that unconfirmed data: an unrecognised status, a first-seen ETA window or ``deliveryPoint``
 object, or a pickup-point type not seen before all log once instead of silently
 mis-mapping.
 """
