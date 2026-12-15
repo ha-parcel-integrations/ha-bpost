@@ -22,8 +22,7 @@ def build_device_info(entry: ConfigEntry) -> DeviceInfo:
     """Return the DeviceInfo shared by every entity of this bpost hub.
 
     The postal code is part of the device name so multiple hubs (e.g. home
-    and a second address) stay distinguishable — mirrors GLS's
-    account-in-name pattern for its own postcode-keyed hubs.
+    and a second address) stay distinguishable.
     """
     postal_code = entry.options.get(CONF_POSTAL_CODE, "")
     is_account = entry.data.get(CONF_SOURCE) == SOURCE_ACCOUNT

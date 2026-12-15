@@ -645,8 +645,8 @@ def normalize_parcel(
 def parcel_key(barcode: str) -> str:
     """Return the tracked-parcel key — the barcode alone.
 
-    Scoped within one hub/postcode (config_flow.py's hub-per-postcode model,
-    mirroring GLS): the same barcode tracked in two different hubs is not a
+    Scoped within one hub/postcode (config_flow.py's hub-per-postcode
+    model): the same barcode tracked in two different hubs is not a
     duplicate, since each hub is a separate device with its own postal code.
     """
     return barcode

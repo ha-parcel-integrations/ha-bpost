@@ -102,15 +102,14 @@ ACCOUNT_TRACKING_URL = (
 # Tracked parcels live in the config entry options as a list of ``{barcode}``
 # dicts, scoped to one hub per postal code — the postal code is a hub-level
 # default (``entry.options[CONF_POSTAL_CODE]``), set once at setup and used
-# for every parcel added afterwards. Mirrors GLS's account-less,
-# postcode-keyed hub model: a household needing a different postcode creates
+# for every parcel added afterwards. A household needing a different postcode creates
 # a second hub for it, rather than supplying a postcode per parcel.
 CONF_PARCELS = "parcels"
 CONF_BARCODE = "barcode"
 
 # Standard service field name shared by every parcel-suite carrier. The
 # stored options key above stays bpost's own vocabulary; only the public
-# service surface is suite-standard, mirroring GLS.
+# service surface is suite-standard.
 CONF_TRACKING_CODE = "tracking_code"
 # The user-set parcel contents, and the optional entry an update is limited to.
 CONF_CONTENTS = "contents"

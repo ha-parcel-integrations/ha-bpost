@@ -6,12 +6,11 @@ start tracking a parcel straight from a dashboard. Format-only validation
 (non-empty tracking code), deliberately not a live lookup — a service call must not
 block on a network round-trip.
 
-A hub is scoped to one postal code (config_flow.py's hub-per-postcode model,
-mirroring GLS), so tracking normally needs only a ``tracking_code`` — the postal code
+A hub is scoped to one postal code (config_flow.py's hub-per-postcode model),
+so tracking normally needs only a ``tracking_code`` — the postal code
 is implicit from the hub. ``track_parcel`` keeps an optional ``postal_code``
 field to pick *which* hub when more than one is configured (e.g. a household
-that also receives parcels addressed to a second postcode), the same escape
-hatch GLS keeps for its own multi-hub households.
+that also receives parcels addressed to a second postcode).
 
 ``bpost.update_contents`` sets or clears the text describing what is in a
 parcel, tracked or not, on the hub(s) or account(s) that list the code.

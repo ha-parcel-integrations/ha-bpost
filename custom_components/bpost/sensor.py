@@ -34,7 +34,7 @@ PARALLEL_UPDATES = 0
 
 
 def _bucket(coordinator: Any, name: str) -> list[dict]:
-    """Read a DPD/PostNL-style bucket, retaining legacy tracking support."""
+    """Read a bucket by name, retaining legacy tracking support."""
     data = coordinator.data or []
     if isinstance(data, dict):
         return data.get(name, [])

@@ -58,8 +58,8 @@ this section is integration-level decisions only.
 
 **`payload: reconstructed` — narrowing, not closed.** The field map began as a
 reconstruction rather than a reading of this repo's own wire, so this ships
-pre-1.0 (0.x) with the one-shot WARNING net in `tracking/parcels.py` active,
-matching the Correos and DPD-DE precedent in this suite. Which fields are
+pre-1.0 (0.x) with the one-shot WARNING net in `tracking/parcels.py` active.
+Which fields are
 confirmed, which assumptions were corrected and what is still open is the
 research doc's job — the **gate** is what belongs here: `payload` moves to
 `confirmed` and `1.0.0` becomes possible once the `expectedDeliveryTimeRange`
@@ -85,7 +85,7 @@ repo's domain to dodge the collision without a fresh maintainer decision** —
 `manifest.json`'s `bpost` domain is deliberate, not a placeholder.
 
 **Two sources in one domain — `tracking/` and `account/` subpackages.** bpost
-is the suite's second carrier (after USPS) to serve two genuinely different
+serves two genuinely different
 backends from one domain: the keyless public tracker, and the My bpost
 account inbox that discovers parcels by itself. Each owns its client,
 coordinator and normaliser under `custom_components/bpost/<source>/`;
@@ -204,7 +204,7 @@ every carrier. Load-bearing:
   a position exists (#18).
 
 **Account entries also carry Mail Ahead letters (2026-10-03, issue #7)** —
-PostNL's letters model: a `letters` sensor, one `image` entity per letter,
+a `letters` sensor, one `image` entity per letter,
 and a `bpost_letter_announced` event (also a device trigger) suppressed on
 the first refresh. Letters are not parcels: no canonical shape, no
 aggregator onboarding. Load-bearing choices:
@@ -252,14 +252,13 @@ is not in the documented vocabulary.
 `curl_cffi` to this route. Routes, parameters and the enrichment call's
 fetch condition: research doc.
 
-**Code model: postcode-keyed hubs, mirroring GLS exactly.** The postal code is
+**Code model: postcode-keyed hubs.** The postal code is
 asked once at setup and becomes the hub's default
 (`entry.options[CONF_POSTAL_CODE]`); every parcel added afterwards needs only
 its barcode. This replaced a per-parcel `{barcode, postal_code}` model
 (0.1.0–0.x) whose reason was that a household can receive a parcel addressed
 to another postcode — the maintainer chose not to diverge from the suite's
-hub-per-postcode convention: that household adds a second hub, as a GLS one
-does. **The postcode is not a lookup requirement** (a barcode-only request
+hub-per-postcode convention: that household adds a second hub. **The postcode is not a lookup requirement** (a barcode-only request
 returns 200); it is bpost's PII gate — without it `sender`, `receiver` and
 `isGDPRCompliant` are withheld. The hub model therefore stands on the canonical
 fields it unlocks, not on the endpoint rejecting the request.
@@ -332,7 +331,7 @@ canonical `pickup_point` too.
 
 **A date-only account ETA spans the whole local day.** `eta.day` arrives
 with `time1`/`time2` empty until the round is planned; each empty bound falls
-back to 00:00 / 23:59:59 Brussels time, the suite's Aramex/Canpar precedent,
+back to 00:00 / 23:59:59 Brussels time,
 rather than a zero-length window at midnight.
 
 **`raw` is the untouched payload — corrected 2026-09-06.** Through 0.10.0 it

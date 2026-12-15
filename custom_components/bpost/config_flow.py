@@ -114,8 +114,7 @@ class BpostConfigFlow(ConfigFlow, domain=DOMAIN):
         bpost's public tracker requires both a barcode and a postal code per
         lookup, so the postal code becomes the hub default: multiple hubs
         are allowed (a household that also receives parcels addressed to a
-        different postcode than its own creates a second hub for it), mirroring
-        GLS's account-less, postcode-keyed model exactly. Setup does not hit
+        different postcode than its own creates a second hub for it). Setup does not hit
         the API — the endpoint needs a barcode too.
         """
         return self.async_show_menu(
