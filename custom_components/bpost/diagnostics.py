@@ -118,6 +118,10 @@ async def async_get_config_entry_diagnostics(
         # Key names only: the published raw drops the round's positions, so
         # without this a report cannot say whether bpost sent one.
         "live_round_keys": coordinator.round_status_keys,
+        # A count, never a position: how many followed couriers are on the map.
+        "couriers_on_map": sum(
+            1 for courier in coordinator.live.values() if courier["position"]
+        ),
     }
     if isinstance(coordinator, BpostAccountCoordinator):
         diagnostics["counts"]["letters"] = len(coordinator.letters)

@@ -42,6 +42,11 @@
         "default": "mdi:package-variant-closed"
       }
     },
+    "device_tracker": {
+      "courier": {
+        "default": "mdi:truck-delivery"
+      }
+    },
     "image": {
       "letter_image": {
         "default": "mdi:email-open"

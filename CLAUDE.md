@@ -196,12 +196,34 @@ every carrier. Load-bearing:
   drops `lastKnownLocation` (the courier) and `targetLocation` (the
   recipient's address) when the normaliser publishes, and adds
   `raw.stops_away` from `nrOfStopsUntilTarget` while out for delivery. The
-  coordinator keeps bpost's own record, so a future opt-in driver
+  coordinator keeps bpost's own record, and the opt-in courier
   `device_tracker` reads the position from there. Both stay in
   `diagnostics.TO_REDACT`. Since diagnostics dump the published parcels,
   they would never show a position; `live_round_keys` lists the key names
   bpost sent in each round object (no values), so a report tells us whether
   a position exists (#18).
+
+**The courier tracker is opt-in (`live_tracking`, off by default) and reads
+`coordinator.live` only (#21).** Both coordinators fill `live` (barcode →
+`{position, stops_away}`) from `round_status.live_couriers` for incoming
+parcels out for delivery, and only with the option on; the position never
+reaches `raw`, events, logs or diagnostics (`couriers_on_map` is a count).
+Load-bearing:
+- **The position's inner shape is unconfirmed.** #18 confirmed bpost sends
+  `lastKnownLocation` on the account route (key names only). The APK names
+  it `latitude`/`longitude`, a community client of the keyless route
+  `lat`/`long`; `courier_position` accepts both, rejects `0,0` and
+  out-of-range values, and logs one WARNING with the key names otherwise.
+- **A tracker is added once a position is seen and removed only when its
+  parcel leaves `live`** (no longer out for delivery, or the option off) —
+  an empty round lookup for one poll makes it unavailable, not gone.
+- **A tracking-hub payload served from the cache carries no position**: a
+  stale courier is worse than none.
+- **Live tier: 2 minutes plus a per-install offset under a minute**
+  (`live_poll_interval`) while any followed courier has a position; on a
+  tracking hub only ever shortens the tier, never resumes a suspended hub.
+  The round lookup rides on the account's inbox refresh, so that route then
+  refetches the whole inbox (and Mail Ahead) every 2 minutes.
 
 **Account entries also carry Mail Ahead letters (2026-10-03, issue #7)** —
 a `letters` sensor, one `image` entity per letter,

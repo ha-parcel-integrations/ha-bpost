@@ -18,6 +18,7 @@ from custom_components.bpost.const import (
     CONF_DELIVERED_FILTER_TYPE,
     CONF_EMAIL,
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     CONF_PARCELS,
     CONF_PASSWORD,
     CONF_POSTAL_CODE,
@@ -258,10 +259,12 @@ async def test_options_changes_history_and_delivered(hass):
             CONF_DELIVERED_FILTER_TYPE: "parcels",
             CONF_DELIVERED_FILTER_AMOUNT: 5,
             CONF_INCLUDE_HISTORY: True,
+            CONF_LIVE_TRACKING: True,
         },
     )
     assert result["type"] == "create_entry"
     assert result["data"][CONF_INCLUDE_HISTORY] is True
+    assert result["data"][CONF_LIVE_TRACKING] is True
     assert result["data"][CONF_DELIVERED_FILTER_TYPE] == "parcels"
     assert result["data"][CONF_DELIVERED_FILTER_AMOUNT] == 5
     # The hub's postal code and tracked parcels survive a settings save.

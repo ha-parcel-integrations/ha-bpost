@@ -27,7 +27,12 @@ from ..events import (
     snapshot_delivery_times,
     snapshot_states,
 )
-from ..round_status import round_status_key_names
+from ..round_status import (
+    live_couriers,
+    live_poll_interval,
+    live_tracking_enabled,
+    round_status_key_names,
+)
 from ..tracking.parcels import apply_delivered_filter, resolve_lang, sort_parcels_by_ts
 from .client import BpostAccountApiError, BpostAccountClient, BpostAccountReauthRequired
 from .letters import extract_letters
@@ -72,6 +77,10 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
         self._cached_device_id: str | None = None
         self._delivered_codes: set[str] = set()
         self.round_status_keys: list[list[str]] = []
+        # barcode -> courier reading for incoming parcels out for delivery,
+        # only with the live-tracking option on. Kept out of ``raw``, events
+        # and diagnostics: the position places the courier near the recipient.
+        self.live: dict[str, dict[str, Any]] = {}
         self.last_success_time: datetime | None = None
         self._letters: list[dict[str, Any]] = []
         # None until the first successful letters fetch, so letters already
@@ -239,6 +248,22 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
         self._known_delivery_times = snapshot_delivery_times(seen_incoming)
 
         await self._async_update_letters()
+
+        self.live = (
+            live_couriers(
+                [
+                    (raw, parcel)
+                    for raw, parcel in zip(summaries, parcels, strict=True)
+                    if not is_outgoing(raw)
+                ]
+            )
+            if live_tracking_enabled(self.config_entry.options)
+            else {}
+        )
+        if any(courier["position"] for courier in self.live.values()):
+            self.update_interval = live_poll_interval(self.config_entry.entry_id)
+        else:
+            self.update_interval = timedelta(minutes=MID_INTERVAL_MINUTES)
 
         self._delivered_codes = set()
         self.last_success_time = datetime.now(UTC)

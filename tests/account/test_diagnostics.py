@@ -77,4 +77,5 @@ async def test_account_diagnostics_name_the_round_keys_without_the_position(hass
     result = await async_get_config_entry_diagnostics(hass, entry)
 
     assert result["live_round_keys"] == [["lastKnownLocation", "nrOfStopsUntilTarget"]]
+    assert result["couriers_on_map"] == 0
     assert "50.8" not in str(result)

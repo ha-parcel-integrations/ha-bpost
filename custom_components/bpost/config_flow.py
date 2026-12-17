@@ -27,6 +27,7 @@ from .const import (
     CONF_DELIVERED_FILTER_TYPE,
     CONF_EMAIL,
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     CONF_PARCELS,
     CONF_PASSWORD,
     CONF_POSTAL_CODE,
@@ -34,6 +35,7 @@ from .const import (
     DEFAULT_DELIVERED_FILTER_AMOUNT,
     DEFAULT_DELIVERED_FILTER_TYPE,
     DEFAULT_INCLUDE_HISTORY,
+    DEFAULT_LIVE_TRACKING,
     DOMAIN,
     SOURCE_ACCOUNT,
     SOURCE_TRACKING,
@@ -295,6 +297,7 @@ class BpostOptionsFlowHandler(OptionsFlow):
                         user_input[CONF_DELIVERED_FILTER_AMOUNT]
                     ),
                     CONF_INCLUDE_HISTORY: bool(user_input[CONF_INCLUDE_HISTORY]),
+                    CONF_LIVE_TRACKING: bool(user_input[CONF_LIVE_TRACKING]),
                 },
             )
         current = self.config_entry.options
@@ -324,6 +327,10 @@ class BpostOptionsFlowHandler(OptionsFlow):
             vol.Required(
                 CONF_INCLUDE_HISTORY,
                 default=current.get(CONF_INCLUDE_HISTORY, DEFAULT_INCLUDE_HISTORY),
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_LIVE_TRACKING,
+                default=current.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING),
             ): selector.BooleanSelector(),
         }
         return self.async_show_form(step_id="settings", data_schema=vol.Schema(schema))

@@ -69,7 +69,11 @@
         "data": {
           "delivered_filter_type": "Delivered parcels: filter by",
           "delivered_filter_amount": "Delivered parcels: amount",
-          "include_history": "Include status history"
+          "include_history": "Include status history",
+          "live_tracking": "Follow the courier on the map"
+        },
+        "data_description": {
+          "live_tracking": "On the delivery day, show the bpost courier bringing each parcel on the map while bpost shows it live (a device tracker per parcel; checked every 2 minutes while a courier is shown). Off by default: the courier's position comes near your address."
         }
       }
     },
@@ -151,6 +155,11 @@
     "calendar": {
       "deliveries": {
         "name": "Deliveries"
+      }
+    },
+    "device_tracker": {
+      "courier": {
+        "name": "Courier {barcode}"
       }
     },
     "image": {

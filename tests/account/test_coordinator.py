@@ -17,6 +17,7 @@ from custom_components.bpost.account.parcels import is_outgoing
 from custom_components.bpost.const import (
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
+    CONF_LIVE_TRACKING,
     DOMAIN,
     ParcelStatus,
 )
@@ -398,3 +399,58 @@ async def test_a_parcel_the_delivered_list_leaves_out_still_fires_delivered(hass
 
     assert sorted(event.data["barcode"] for event in delivered) == ["IN", "OTHER"]
     assert len(data["incoming_delivered"]) == 1
+
+
+def _round_summaries():
+    on_round = {
+        "itemOnRoundStatus": {
+            "nrOfStopsUntilTarget": "119",
+            "lastKnownLocation": {"latitude": 50.8, "longitude": 4.3},
+        },
+    }
+    return [
+        {
+            "itemCode": "IN",
+            "userType": "RECEIVER",
+            "currentStatus": "ON_THE_WAY_TO_YOU",
+            **on_round,
+        },
+        {
+            "itemCode": "OUT",
+            "userType": "SENDER",
+            "currentStatus": "ON_THE_WAY_TO_YOU",
+            **on_round,
+        },
+    ]
+
+
+async def test_account_follows_incoming_couriers_only_when_opted_in(hass):
+    client = AsyncMock()
+    client.async_get_parcel_summaries.return_value = _round_summaries()
+    entry = MockConfigEntry(domain=DOMAIN, options={CONF_LIVE_TRACKING: True})
+    coordinator = BpostAccountCoordinator(hass, client, entry)
+
+    await coordinator._async_update_data()
+
+    assert coordinator.live == {
+        "IN": {"position": {"latitude": 50.8, "longitude": 4.3}, "stops_away": 119}
+    }
+    assert coordinator.update_interval < timedelta(minutes=3)
+
+    client.async_get_parcel_summaries.return_value = [
+        {"itemCode": "IN", "userType": "RECEIVER", "currentStatus": "PROCESSING"}
+    ]
+    await coordinator._async_update_data()
+    assert coordinator.live == {}
+    assert coordinator.update_interval == timedelta(minutes=45)
+
+
+async def test_account_without_the_option_follows_nobody(hass):
+    client = AsyncMock()
+    client.async_get_parcel_summaries.return_value = _round_summaries()
+    coordinator = BpostAccountCoordinator(hass, client, MockConfigEntry(domain=DOMAIN))
+
+    await coordinator._async_update_data()
+
+    assert coordinator.live == {}
+    assert coordinator.update_interval == timedelta(minutes=45)

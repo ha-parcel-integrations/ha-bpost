@@ -47,6 +47,7 @@ A custom Home Assistant integration that tracks your [bpost](https://track.bpost
 - Events + device triggers for no-code automations, including outgoing status
   changes and delivery for account entries
 - Live round details while a parcel is out for delivery, when bpost tracks the courier for it: stops remaining, progress and bpost's own time window
+- Opt-in courier tracker: the bpost courier bringing your parcel on the Home Assistant map
 - Opt-in per-parcel status history
 - Manual refresh button and a diagnostic last-update sensor
 
@@ -98,7 +99,7 @@ Open **Configure** on the integration entry:
 | Menu item | Description |
 |---|---|
 | Parcels | Edit the full list of tracked codes at once (add or remove any number, then save). No live validation — a tracking code is confirmed on the next poll. Tracking-code entries only; an account entry has no list to edit. |
-| Settings | Delivered-parcel retention (filter by / amount) and the opt-in status-history attribute. |
+| Settings | Delivered-parcel retention (filter by / amount), the opt-in status-history attribute and the opt-in courier tracker ("Follow the courier on the map"). |
 
 Changes apply immediately, no restart.
 
@@ -119,6 +120,9 @@ what your tracked parcels are actually doing:
   fires in practice, since bpost's public tracker has never reported a
   delivery window; the account route can report a real one from your My
   bpost inbox).
+- **Live (every 2 minutes)** — only with "Follow the courier on the map"
+  on, while bpost shows the courier of one of your parcels on the map. It
+  ends with the delivery.
 - **Normal (every 45 minutes)** — for anything else still on its way.
 - **Fully paused (tracking-code hubs)** — once every tracked parcel in that
   hub has been delivered, or nothing is tracked in it, that hub's polling
@@ -148,6 +152,7 @@ Standard HA removal applies: **Settings → Devices & Services → bpost → ⋮
 | `sensor.bpost_outgoing_delivered_parcels` | Recently delivered sender parcels; account entries only |
 | `sensor.bpost_letters` | Mail Ahead letters from the last 30 days, listed under the `letters` attribute (`id`, `date`, `planned_delivery`, `sender`, and bpost's untouched record as `raw`); account entries only |
 | `image.bpost_letter_<sender or date>` | One per letter: the scan of the envelope, fetched by Home Assistant and served through its own image proxy; account entries only. The entity_id follows your language (`brief` in Dutch, `courrier` in French), so match letters on the `id` attribute — see [`notify_when_letter_arrives.yaml`](examples/automations/notify_when_letter_arrives.yaml) |
+| `device_tracker.bpost_courier_<barcode>` | Opt-in, see [Courier on the map](#courier-on-the-map): where the bpost courier bringing that parcel is |
 | `calendar.bpost_deliveries` | Read-only calendar of expected deliveries, no extra API calls |
 | `sensor.bpost_last_successful_update` | Diagnostic: when bpost was last polled successfully |
 
@@ -190,6 +195,28 @@ template:
           {{ state_attr('sensor.bpost_parcel_323212345678901234567890', 'raw')
              .get('stops_away') }}
 ```
+
+### Courier on the map
+
+Turn on **Follow the courier on the map** in the integration's Settings to
+get a `device_tracker` per parcel while bpost shows its courier live, as the
+My bpost app does on its map. It works for tracking codes and the My bpost
+account alike. Off by default: the courier's position comes close to your
+address.
+
+- The tracker appears once bpost first shows the courier, and is removed when
+  the parcel is no longer out for delivery. In between it is unavailable
+  whenever bpost shows no position.
+- While a courier is shown, the entry polls every 2 minutes instead of every
+  15 or 45.
+- Attributes: `barcode`, `stops_remaining` (the courier's stops before
+  yours) and `next_stop` (`true` when yours is the next stop).
+- The position stays out of the parcel sensors, events and diagnostics.
+  Diagnostics only count the couriers on the map (`couriers_on_map`).
+
+If bpost sends a position in a shape the integration cannot read, it logs one
+warning with the field names (never the coordinates); please
+[report it](https://github.com/ha-parcel-integrations/ha-bpost/issues/21).
 
 ## Parcel status reference
 

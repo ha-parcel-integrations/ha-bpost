@@ -9,6 +9,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 import hashlib
 import logging
+from typing import Any
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
@@ -38,7 +39,12 @@ from ..events import (
     snapshot_delivery_times,
     snapshot_states,
 )
-from ..round_status import round_status_key_names
+from ..round_status import (
+    live_couriers,
+    live_poll_interval,
+    live_tracking_enabled,
+    round_status_key_names,
+)
 from .api import BpostApiClient, BpostApiError
 from .parcels import (
     apply_delivered_filter,
@@ -184,6 +190,10 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         # on restart).
         self._raw_cache: dict[str, dict] = {}
         self.round_status_keys: list[list[str]] = []
+        # barcode -> courier reading for parcels out for delivery, only with
+        # the live-tracking option on. Kept out of ``raw``, events and
+        # diagnostics: the position places the courier near the recipient.
+        self.live: dict[str, dict[str, Any]] = {}
         # Parcel keys (see parcel_key()) confirmed delivered on a prior
         # refresh — excluded from the fetch this cycle since a delivered
         # parcel's payload can never change again. Keyed the same way as
@@ -318,6 +328,9 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         )
 
         raws_by_key: dict[str, tuple[str, str, dict]] = {}
+        # Keys whose payload this poll came from the cache: their courier
+        # position is old, so the tracker shows none rather than a stale one.
+        stale_keys: set[str] = set()
         errors = 0
         retry_afters: list[float] = []
         saw_429 = False
@@ -337,6 +350,7 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
                 cached = self._raw_cache.get(key)
                 if cached is not None:
                     raws_by_key[key] = (barcode, postal_code, cached)
+                    stale_keys.add(key)
                 continue
 
             if result is None:
@@ -349,6 +363,7 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
                     postal_code,
                     cached if cached is not None else {},
                 )
+                stale_keys.add(key)
                 continue
 
             self._raw_cache[key] = result
@@ -436,11 +451,31 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         if not tracked_to_fetch or errors < len(tracked_to_fetch):
             self.last_success_time = datetime.now(UTC)
 
+        self.live = (
+            live_couriers(
+                [
+                    (
+                        {} if key in stale_keys else raws_by_key[key][2],
+                        parcel,
+                    )
+                    for key, parcel in entries
+                ]
+            )
+            if live_tracking_enabled(self.config_entry.options)
+            else {}
+        )
+
         now = dt_util.now()
         self._current_tier_minutes = _hottest_tier_minutes(normalized_active, now)
         self.update_interval = _next_update_interval(
             now, self._current_tier_minutes, self.config_entry.entry_id
         )
+        if self.update_interval is not None and any(
+            courier["position"] for courier in self.live.values()
+        ):
+            self.update_interval = min(
+                self.update_interval, live_poll_interval(self.config_entry.entry_id)
+            )
         return normalized_active
 
     def _fire_change_events(self, parcels: list[dict]) -> None:

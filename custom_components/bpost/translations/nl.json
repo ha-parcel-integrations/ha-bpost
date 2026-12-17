@@ -69,7 +69,11 @@
         "data": {
           "delivered_filter_type": "Bezorgde pakketten: filteren op",
           "delivered_filter_amount": "Bezorgde pakketten: aantal",
-          "include_history": "Statusgeschiedenis toevoegen"
+          "include_history": "Statusgeschiedenis toevoegen",
+          "live_tracking": "Volg de koerier op de kaart"
+        },
+        "data_description": {
+          "live_tracking": "Toon op de leverdag de bpost-koerier die elk pakket brengt op de kaart zolang bpost die live toont (een device tracker per pakket; elke 2 minuten gecontroleerd zolang een koerier zichtbaar is). Standaard uit: de positie van de koerier komt in de buurt van je adres."
         }
       }
     },
@@ -151,6 +155,11 @@
     "calendar": {
       "deliveries": {
         "name": "Bezorgingen"
+      }
+    },
+    "device_tracker": {
+      "courier": {
+        "name": "Koerier {barcode}"
       }
     },
     "image": {

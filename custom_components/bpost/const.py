@@ -27,7 +27,13 @@ class ParcelStatus(StrEnum):
     UNKNOWN = "unknown"  # Raw status we have not mapped yet
 
 
-PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.IMAGE, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.DEVICE_TRACKER,
+    Platform.IMAGE,
+    Platform.SENSOR,
+]
 
 # Every optional key the parcel contract defines. CAPABILITIES below must be a
 # subset of this — it exists so a typo in CAPABILITIES fails a test instead of
@@ -172,6 +178,17 @@ STAGGER_MINUTES = 7
 # carriers that need a second call per parcel the cost is real.
 CONF_INCLUDE_HISTORY = "include_history"
 DEFAULT_INCLUDE_HISTORY = False
+
+# Following the courier on the map is opt-in and off by default: the position
+# places the courier near the recipient's address.
+CONF_LIVE_TRACKING = "live_tracking"
+DEFAULT_LIVE_TRACKING = False
+# While a followed courier is on the map, poll this often instead of the tier
+# interval, or the courier would jump only every 15 to 45 minutes.
+LIVE_INTERVAL_MINUTES = 2
+# Per-install offset on the live interval, in seconds (0..N-1): spreads the
+# live polls without stretching a 2-minute interval by whole minutes.
+LIVE_STAGGER_SECONDS = 60
 
 # Cap each parcel's history to the most recent N events so the attribute stays
 # well under HA's ~16 KB state-attribute limit.

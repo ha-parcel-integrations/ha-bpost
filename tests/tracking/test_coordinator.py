@@ -4,7 +4,8 @@ The parcel mapping itself is covered by ``test_parcels.py``.
 """
 
 import asyncio
-from unittest.mock import AsyncMock
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -15,6 +16,7 @@ from custom_components.bpost.const import (
     CONF_BARCODE,
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
+    CONF_LIVE_TRACKING,
     CONF_PARCELS,
     CONF_POSTAL_CODE,
     DOMAIN,
@@ -514,3 +516,67 @@ async def test_update_records_the_round_keys_bpost_sent(hass):
     ]
     published = next(p for p in data if p["barcode"] == BARCODE)["raw"]
     assert "lastKnownLocation" not in published["itemOnRoundStatus"]
+
+
+def _on_round(barcode: str) -> dict:
+    return {
+        **active_item(barcode),
+        "itemOnRoundStatus": {
+            "nrOfStopsUntilTarget": "7",
+            "lastKnownLocation": {"latitude": "50.8", "longitude": "4.3"},
+        },
+    }
+
+
+async def test_live_couriers_need_the_option(hass):
+    entry = _entry_with(_parcels(BARCODE))
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.return_value = _on_round(BARCODE)
+    coordinator = BpostCoordinator(hass, client, entry)
+
+    await coordinator._async_update_data()
+
+    assert coordinator.live == {}
+    assert coordinator.update_interval >= timedelta(minutes=15)
+
+
+async def test_a_followed_courier_polls_every_two_minutes(hass):
+    entry = _entry_with(_parcels(BARCODE, OTHER_BARCODE))
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_LIVE_TRACKING: True}
+    )
+    client = AsyncMock()
+    client.async_get_parcel.side_effect = lambda barcode, postal_code: (
+        _on_round(barcode) if barcode == BARCODE else in_transit_item(barcode)
+    )
+    coordinator = BpostCoordinator(hass, client, entry)
+
+    with patch(
+        "custom_components.bpost.tracking.coordinator.dt_util.now",
+        return_value=datetime(2026, 4, 29, 12, 0, tzinfo=UTC),
+    ):
+        await coordinator._async_update_data()
+
+    assert coordinator.live == {
+        BARCODE: {"position": {"latitude": 50.8, "longitude": 4.3}, "stops_away": 7}
+    }
+    assert coordinator.update_interval < timedelta(minutes=3)
+
+
+async def test_a_cached_payload_shows_no_courier(hass):
+    entry = _entry_with(_parcels(BARCODE))
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_LIVE_TRACKING: True}
+    )
+    client = AsyncMock()
+    client.async_get_parcel.return_value = _on_round(BARCODE)
+    coordinator = BpostCoordinator(hass, client, entry)
+    await coordinator._async_update_data()
+
+    client.async_get_parcel.side_effect = BpostApiError("down")
+    await coordinator._async_update_data()
+
+    assert coordinator.live == {BARCODE: {"position": None, "stops_away": None}}
