@@ -98,9 +98,8 @@ TRACKING_URL = (
     "?lang={lang}&itemCode={barcode}&postalCode={postal_code}"
 )
 
-# My bpost account payloads supply an item code but not necessarily the delivery
-# postcode. This account-safe public deep link was confirmed against a real
-# account parcel and must therefore stay separate from ``TRACKING_URL``.
+# Fallback for an account parcel without a delivery postcode. The tracker may not
+# show the parcel without one, so ``TRACKING_URL`` is preferred (#27).
 ACCOUNT_TRACKING_URL = (
     "https://track.bpost.cloud/btr/web/#/search?lang={lang}&itemCode={barcode}"
 )

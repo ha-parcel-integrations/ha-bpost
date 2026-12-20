@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from ..const import ACCOUNT_TRACKING_URL, HISTORY_MAX_EVENTS, ParcelStatus
+from ..const import ACCOUNT_TRACKING_URL, HISTORY_MAX_EVENTS, TRACKING_URL, ParcelStatus
 from ..measurements import dimensions_cm, weight_kg
 from ..round_status import published_raw
 from ..status import KNOWN_PROCESS_STEP_MAP, NEW_ISSUE_URL
@@ -114,6 +114,29 @@ def _dimensions_cm(raw: dict[str, Any]) -> dict[str, float | str] | None:
     return None
 
 
+def _delivery_postcode(raw: dict[str, Any]) -> str | None:
+    """Return the postcode bpost delivers to, else the receiver's own."""
+    for key in ("actualDeliveryAddress", "receiver"):
+        address = raw.get(key)
+        postcode = address.get("postcode") if isinstance(address, dict) else None
+        if postcode and str(postcode).strip():
+            return str(postcode).strip()
+    return None
+
+
+def _tracking_url(raw: dict[str, Any], barcode: str | None, lang: str) -> str | None:
+    """Build the public tracker link, with the delivery postcode when known."""
+    if not barcode:
+        return None
+    postcode = _delivery_postcode(raw)
+    template = TRACKING_URL if postcode else ACCOUNT_TRACKING_URL
+    return template.format(
+        lang=quote(lang, safe=""),
+        barcode=quote(barcode, safe=""),
+        postal_code=quote(postcode or "", safe=""),
+    )
+
+
 def _current_status(raw: dict[str, Any]) -> str | None:
     """Pick bpost's explicit state, then its active step, then pending state."""
     for key in ("currentStatus", "parcelMainStatus", "status"):
@@ -165,13 +188,7 @@ def normalize_account_parcel(
         "planned_to": planned_to,
         "pickup": pickup,
         "pickup_point": pickup_point,
-        "url": (
-            ACCOUNT_TRACKING_URL.format(
-                lang=quote(lang, safe=""), barcode=quote(barcode, safe="")
-            )
-            if barcode
-            else None
-        ),
+        "url": _tracking_url(raw, barcode, lang),
         "weight": _weight_kg(raw),
         "dimensions": _dimensions_cm(raw),
         "history": _history(raw) if include_history else None,

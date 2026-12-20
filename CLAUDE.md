@@ -351,6 +351,12 @@ one-shot WARNING. Its address and coordinates
 locate the recipient, so diagnostics redact `deliveryPoint` wholesale and the
 canonical `pickup_point` too.
 
+**An account parcel's `url` carries the delivery postcode (#27).** Without
+it the tracker may not show the parcel. It comes from
+`actualDeliveryAddress.postcode`, then `receiver.postcode`;
+`ACCOUNT_TRACKING_URL` (no postcode) is only the fallback when both are
+missing. Diagnostics redact `actualDeliveryAddress` wholesale.
+
 **A date-only account ETA spans the whole local day.** `eta.day` arrives
 with `time1`/`time2` empty until the round is planned; each empty bound falls
 back to 00:00 / 23:59:59 Brussels time,

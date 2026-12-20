@@ -2,6 +2,8 @@
 
 import logging
 
+import pytest
+
 from custom_components.bpost.account.parcels import normalize_account_parcel
 from custom_components.bpost.const import CAPABILITIES_BY_VARIANT, ParcelStatus
 from custom_components.bpost.tracking.parcels import NEW_ISSUE_URL
@@ -60,6 +62,35 @@ def test_receiver_v3_payload_uses_the_same_eta_and_status_structure():
     assert parcel["planned_to"].startswith("2026-09-20T12:00")
     assert parcel["url"] == (
         "https://track.bpost.cloud/btr/web/#/search?lang=en&itemCode=INCOMING"
+    )
+
+
+@pytest.mark.parametrize(
+    ("addresses", "suffix"),
+    [
+        (
+            {
+                "actualDeliveryAddress": {"postcode": "1000"},
+                "receiver": {"postcode": "2000"},
+            },
+            "&postalCode=1000",
+        ),
+        ({"receiver": {"postcode": "2000"}}, "&postalCode=2000"),
+        (
+            {
+                "actualDeliveryAddress": {"postcode": " "},
+                "receiver": {"postcode": "2000"},
+            },
+            "&postalCode=2000",
+        ),
+        ({"actualDeliveryAddress": None, "receiver": None}, ""),
+    ],
+    ids=["delivery-address", "receiver-only", "blank-delivery-postcode", "none"],
+)
+def test_tracking_link_carries_the_delivery_postcode(addresses, suffix):
+    parcel = normalize_account_parcel({"itemCode": "INCOMING", **addresses})
+    assert parcel["url"] == (
+        "https://track.bpost.cloud/btr/web/#/search?lang=en&itemCode=INCOMING" + suffix
     )
 
 

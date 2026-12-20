@@ -30,6 +30,7 @@ async def test_diagnostics_redacts_and_counts(hass):
             "raw": {
                 "shipmentType": "PARCEL",
                 "deliveryPoint": {"name": "Some Point"},
+                "actualDeliveryAddress": {"postcode": "1000"},
             },
             "history": [
                 {
@@ -64,6 +65,7 @@ async def test_diagnostics_redacts_and_counts(hass):
     assert result["incoming"][0]["contents"] == "**REDACTED**"
     assert result["incoming"][0]["url"] == "**REDACTED**"
     assert result["incoming"][0]["raw"]["deliveryPoint"] == "**REDACTED**"
+    assert result["incoming"][0]["raw"]["actualDeliveryAddress"] == "**REDACTED**"
     assert result["incoming"][0]["pickup_point"] == "**REDACTED**"
     # the over-redaction trade-off (see diagnostics.py): both the top-level
     # activeStep.name-derived field and the per-event description share the

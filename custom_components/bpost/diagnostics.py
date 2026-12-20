@@ -53,6 +53,7 @@ TO_REDACT = {
     # the pickup point's address and coordinates locate the recipient
     "deliveryPoint",
     "pickup_point",
+    "actualDeliveryAddress",
     # driver position near the delivery address
     "lastKnownLocation",
     "targetLocation",
