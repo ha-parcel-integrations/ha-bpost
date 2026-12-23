@@ -96,12 +96,24 @@ class BpostAccountCoordinator(DataUpdateCoordinator[dict[str, list[dict]]]):
 
     @callback
     def async_reapply_contents(self) -> None:
-        """Re-read the contents store into the published parcels, without a poll."""
-        for bucket in (self.data or {}).values():
+        """Re-read the contents store into the published parcels, without a poll.
+
+        Publishes new dicts: Home Assistant's current states hold the old ones,
+        so changing those in place would look like no change at all.
+        """
+        codes: dict[int, str] = {}
+        data: dict[str, list[dict[str, Any]]] = {}
+        for name, bucket in (self.data or {}).items():
+            fresh = []
             for parcel in bucket:
                 code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
-                parcel["contents"] = None
-                self._apply_contents(parcel, code)
+                copy = {**parcel, "contents": None}
+                self._apply_contents(copy, code)
+                codes[id(copy)] = code
+                fresh.append(copy)
+            data[name] = fresh
+        self.data = data
+        self._parcel_codes = codes
         self.async_update_listeners()
 
     @property
