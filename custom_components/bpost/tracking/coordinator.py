@@ -413,6 +413,17 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         if tracked_to_fetch and errors == len(tracked_to_fetch) and not raws_by_key:
             raise UpdateFailed("bpost unreachable for all tracked parcels")
 
+        # A parcel that has never been fetched successfully still needs its
+        # place in the data: without it the sensor is dropped from the registry
+        # and polling can stop before the parcel is ever retried.
+        never_fetched: set[str] = set()
+        for barcode, postal_code in tracked_to_fetch:
+            key = parcel_key(barcode)
+            if key not in raws_by_key:
+                raws_by_key[key] = (barcode, postal_code, {})
+                stale_keys.add(key)
+                never_fetched.add(key)
+
         self.round_status_keys = [
             keys
             for _, _, raw in raws_by_key.values()
@@ -454,8 +465,15 @@ class BpostCoordinator(DataUpdateCoordinator[list[dict]]):
         normalized_active = sort_parcels_by_ts(active, "planned_from")
 
         # Events and remembered state cover every parcel; the retention option
-        # only limits what the delivered sensor shows.
-        incoming = normalized_active + delivered_sorted
+        # only limits what the delivered sensor shows. A never-fetched parcel
+        # stays out: its placeholder status is not the carrier's, and the first
+        # real one would otherwise fire as a change or a delivery.
+        placeholders = {id(parcel) for key, parcel in entries if key in never_fetched}
+        incoming = [
+            parcel
+            for parcel in normalized_active + delivered_sorted
+            if id(parcel) not in placeholders
+        ]
         self._fire_change_events(incoming)
         self._known_state = snapshot_states(incoming)
         self._known_delivery_times = snapshot_delivery_times(incoming)
