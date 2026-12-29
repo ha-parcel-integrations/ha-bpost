@@ -1,7 +1,7 @@
 # Working in this repository
 
 Home Assistant custom integration for **bpost** parcel tracking.
-Distributed via HACS; not part of HA core. One carrier in the
+Distributed via the Marketplace; not part of HA core. One carrier in the
 [ha-parcel-integrations](https://github.com/ha-parcel-integrations) suite,
 **generated from ha-carrier-template** — everything outside *Carrier-specific
 notes* is suite-wide; when in doubt check the template or a sibling repo.
@@ -75,9 +75,9 @@ still fire on the tracker, and help-wanted issues
 question open publicly rather than blocking the release.
 deleted-on-release rule.
 
-**Domain collision with the HACS default store's `bpost` — accepted, not
+**Domain collision with the Marketplace default list's `bpost` — accepted, not
 resolved (decided 2026-09-02).**
-Another community integration in the HACS default store already ships HA
+Another community integration in the Marketplace default list already ships HA
 domain `bpost`. HA refuses to load two custom
 components sharing one domain if a user has both installed — accepted as-is:
 a user who hits it chooses which integration to keep. **Do not rename this
